@@ -309,7 +309,7 @@ internal static unsafe class MahjongAutoPlay
         var otherYaku = MahjongBrain.ClosedYakuBesidesRiichi(counts, view.Valued);
         counts[attack.Tile]++;
         var points = MahjongBrain.EstimatePoints(MahjongBrain.EstimateHan(counts, view.Melds, view.Valued, view.DoraCount, closed), view.Dealer);
-        var foldWhy = MahjongBrain.FoldReason(attack.Shanten, view.Threats.Count > 0, tenpaiWithYaku, view.Turn, points, attack.Danger, view.Standing);
+        var foldWhy = MahjongBrain.FoldReason(attack.Shanten, MahjongBrain.Level(view.Threats), tenpaiWithYaku, view.Turn, points, attack.Danger, view.Standing);
         var fold = foldWhy.Length > 0;
         var pick = fold ? MahjongBrain.ChooseDiscard(counts, melds, view.Unseen, danger, true) : attack;
 
@@ -317,7 +317,7 @@ internal static unsafe class MahjongAutoPlay
         var riichi = !fold && pick.Shanten == 0 && closed && me.CanRiichi && options.Contains(RiichiOption)
             && ShouldRiichi(pick, otherYaku, view);
         Decide($"{(fold ? $"fold ({foldWhy})" : "attack")} tile {pick.Tile} (shanten {pick.Shanten}, ukeire {pick.Ukeire}, danger {pick.Danger}" +
-               $"{(pick.Furiten ? ", furiten" : string.Empty)}{(pick.NoYaku ? ", no yaku" : string.Empty)}) slot {slot}, ~{points} pts, turn {view.Turn}, threats {view.Threats.Count}" +
+               $"{(pick.Furiten ? ", furiten" : string.Empty)}{(pick.NoYaku ? ", no yaku" : string.Empty)}) slot {slot}, ~{points} pts, turn {view.Turn}, threats {view.Threats.Count}{ThreatKind(view.Threats)}" +
                $"{(riichi ? " with riichi" : string.Empty)}, options [{string.Join(", ", options)}], hand [{string.Join(" ", all)}]");
 
         if (riichi)
@@ -375,10 +375,10 @@ internal static unsafe class MahjongAutoPlay
 
         var closed = view.Melds.Count == 0;
         var points = MahjongBrain.EstimatePoints(MahjongBrain.EstimateHan(counts, view.Melds, view.Valued, view.DoraCount, closed), view.Dealer);
-        var foldWhy = MahjongBrain.FoldReason(current, view.Threats.Count > 0, false, view.Turn, points, MahjongBrain.LowRisk, view.Standing);
+        var foldWhy = MahjongBrain.FoldReason(current, MahjongBrain.Level(view.Threats), false, view.Turn, points, MahjongBrain.LowRisk, view.Standing);
         if (current >= 1 && foldWhy.Length > 0)
         {
-            Decide($"call: passing on tile {tile}, folding ({foldWhy}), options [{string.Join(", ", options)}]");
+            Decide($"call: passing on tile {tile}, folding ({foldWhy}), threats {view.Threats.Count}{ThreatKind(view.Threats)}, options [{string.Join(", ", options)}]");
             MahjongGame.SendInput(agent, (int)PassOrDrawnTile);
             return;
         }
@@ -595,11 +595,14 @@ internal static unsafe class MahjongAutoPlay
                 }
             }
 
-            threats.Add(new MahjongBrain.Threat(riichi, pond, safe));
+            threats.Add(new MahjongBrain.Threat(riichi, pond, safe, calls));
         }
 
         return threats;
     }
+
+    private static string ThreatKind(List<MahjongBrain.Threat> threats) =>
+        threats.Count == 0 ? string.Empty : $" ({string.Join(", ", threats.Select(t => t.Riichi ? "riichi" : $"{t.Calls} calls"))})";
 
     private static readonly int[]?[] riichiMarks = new int[]?[4];
 

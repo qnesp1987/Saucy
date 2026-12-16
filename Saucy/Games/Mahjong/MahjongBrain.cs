@@ -208,10 +208,16 @@ internal static class MahjongBrain
     public const int LowRisk = 15;
     public const int HighRisk = 35;
 
-    // Push/fold rules from wahjong (wahtf/wahjong, used with permission); returns why we fold, or empty to push.
-    public static string FoldReason(int shanten, bool threats, bool tenpaiWithYaku, int turn, int points, int risk, Standing standing)
+    public enum ThreatLevel { None, Open, Strong }
+
+    // Riichi or three open calls is likely a ready hand; two calls alone is common for the NPCs and usually is not.
+    public static ThreatLevel Level(IReadOnlyCollection<Threat> threats) =>
+        threats.Count == 0 ? ThreatLevel.None : threats.Any(t => t.Riichi || t.Calls >= 3) ? ThreatLevel.Strong : ThreatLevel.Open;
+
+    // Push/fold rules from wahjong (wahtf/wahjong, used with permission) apply to a strong threat; returns why we fold, or empty to push.
+    public static string FoldReason(int shanten, ThreatLevel threat, bool tenpaiWithYaku, int turn, int points, int risk, Standing standing)
     {
-        if (!threats)
+        if (threat == ThreatLevel.None)
         {
             return string.Empty;
         }
@@ -219,6 +225,14 @@ internal static class MahjongBrain
         if (shanten <= 0)
         {
             return tenpaiWithYaku || turn >= 13 ? string.Empty : "open tenpai without a yaku";
+        }
+
+        // Risk halves against a caller, so only a live suited dora (rank 2-8) reaches HighRisk here; every plain tile is pushed.
+        if (threat == ThreatLevel.Open)
+        {
+            return risk >= HighRisk ? "dangerous tile against open calls"
+                : shanten >= 2 && turn >= 10 ? "too far from tenpai late against open calls"
+                : string.Empty;
         }
 
         if (standing.Leading)
@@ -267,7 +281,7 @@ internal static class MahjongBrain
 
     private static int KeepValue(int tile) => tile >= 27 ? 0 : (tile % 9) is 0 or 8 ? 1 : (tile % 9) is 1 or 7 ? 2 : 3;
 
-    public sealed record Threat(bool Riichi, HashSet<int> Pond, HashSet<int> Safe);
+    public sealed record Threat(bool Riichi, HashSet<int> Pond, HashSet<int> Safe, int Calls);
 
     public static int Danger(int tile, IReadOnlyList<Threat> threats, int[] visible, int[] dora)
     {
@@ -456,7 +470,7 @@ internal static class MahjongBrain
             failures.Add($"discard: expected a lone honour at tenpai, got tile {pick.Tile} shanten {pick.Shanten}");
         }
 
-        var riichi = new Threat(true, [4], [4]);
+        var riichi = new Threat(true, [4], [4], 0);
         var noDora = new int[Kinds];
         var safe = ChooseDiscard(Counts([0, 4, 13, 27, 27, 27, 9, 10, 11, 18, 19, 20, 22, 23]), 0, unseen,
             tile => Danger(tile, [riichi], new int[Kinds], noDora), true);
@@ -465,13 +479,13 @@ internal static class MahjongBrain
             failures.Add($"fold: expected tile 4 (riichi player's own discard), got {safe.Tile}");
         }
 
-        var other = new Threat(true, [], []);
+        var other = new Threat(true, [], [], 0);
         if (Danger(4, [riichi, other], new int[Kinds], noDora) == 0)
         {
             failures.Add("fold: a tile safe against one riichi player must not count as safe against another");
         }
 
-        var suji = new Threat(true, [0, 6], [0, 6]);
+        var suji = new Threat(true, [0, 6], [0, 6], 0);
         if (Risk(3, suji, new int[Kinds], false) >= Risk(12, suji, new int[Kinds], false))
         {
             failures.Add("danger: a both-sides suji 4 should be safer than a bare 4");
@@ -519,9 +533,40 @@ internal static class MahjongBrain
             failures.Add("calls: an all-simples, valued or all-triplets ready hand should be worth calling");
         }
 
-        if (FoldReason(1, true, false, 5, 1000, 50, default).Length == 0 || FoldReason(0, true, true, 5, 1000, 50, default).Length != 0)
+        if (FoldReason(1, ThreatLevel.Strong, false, 5, 1000, 50, default).Length == 0 || FoldReason(0, ThreatLevel.Strong, true, 5, 1000, 50, default).Length != 0)
         {
             failures.Add("push/fold: expected fold at one-away with a cheap hand, push at tenpai with a yaku");
+        }
+
+        if (Level([new Threat(false, [], [], 2)]) != ThreatLevel.Open || Level([new Threat(false, [], [], 3)]) != ThreatLevel.Strong
+            || Level([new Threat(true, [], [], 0)]) != ThreatLevel.Strong || Level([]) != ThreatLevel.None)
+        {
+            failures.Add("threat level: two calls is open, riichi or three calls is strong, nobody is none");
+        }
+
+        if (Level([new Threat(false, [], [], 2), new Threat(true, [], [], 0)]) != ThreatLevel.Strong)
+        {
+            failures.Add("threat level: one riichi player makes the table strong whoever else is there");
+        }
+
+        if (FoldReason(1, ThreatLevel.None, false, 5, 1000, 50, default).Length != 0)
+        {
+            failures.Add("push/fold: with nobody threatening, never fold");
+        }
+
+        if (FoldReason(1, ThreatLevel.Open, false, 6, 2000, LowRisk, default).Length != 0
+            || FoldReason(2, ThreatLevel.Open, false, 4, 1000, LowRisk, default).Length != 0
+            || FoldReason(1, ThreatLevel.Open, false, 6, 1000, 28, default).Length != 0
+            || FoldReason(2, ThreatLevel.Open, false, 9, 1000, LowRisk, default).Length != 0)
+        {
+            failures.Add("push/fold: two open calls must not fold a hand one or two away before turn 10, nor a plain middle tile (risk 28 is the most a non-dora tile reaches)");
+        }
+
+        if (FoldReason(1, ThreatLevel.Open, false, 6, 2000, HighRisk, default).Length == 0
+            || FoldReason(2, ThreatLevel.Open, false, 10, 1000, LowRisk, default).Length == 0
+            || FoldReason(3, ThreatLevel.Open, false, 11, 1000, LowRisk, default).Length == 0)
+        {
+            failures.Add("push/fold: against open calls, still fold a dangerous tile, or a hand two or more away from turn 10");
         }
 
         var countsBefore = OpenTanyaoCounts;

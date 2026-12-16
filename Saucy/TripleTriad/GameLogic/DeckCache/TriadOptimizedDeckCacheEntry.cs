@@ -36,7 +36,7 @@ public sealed class TriadOptimizedDeckCacheFile : IPluginConfiguration
 
     public int Version { get; set; } = TriadOptimizedDeckCacheStore.SchemaVersion;
 
-    public Dictionary<string, TriadOptimizedDeckCacheEntry> Entries { get; set; } = [with(StringComparer.Ordinal)];
+    public Dictionary<string, TriadOptimizedDeckCacheEntry> Entries { get; set; } = new(StringComparer.Ordinal);
 
     public Dictionary<int, string[]> RegionalRuleSignaturesByNpcId { get; set; } = [];
 }
