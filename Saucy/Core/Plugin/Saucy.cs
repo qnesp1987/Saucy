@@ -94,7 +94,12 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         C.MigrateToBellTrips();
         var movedToRaceRewards = C.MigrateToRaceRewards();
         C.MigrateToBetweenGatesList();
-        C.SetModuleEnabled(ModuleNames.Mahjong, false);
+        // A fresh game start leaves Mahjong off; a reload while logged in (a rebuild mid-run) keeps it on and picks the match back up.
+        if (!Svc.ClientState.IsLoggedIn)
+        {
+            C.SetModuleEnabled(ModuleNames.Mahjong, false);
+        }
+
         if (C.ChocoboRacing.StartedByBreedingRun || C.ChocoboRacing.StartedByGateRunner)
         {
             C.ChocoboRacing.StartedByBreedingRun = false;

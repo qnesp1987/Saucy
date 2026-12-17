@@ -45,7 +45,6 @@ internal static unsafe class MahjongSession
     private const float TableRange = 3f;
     private const long CooldownMs = 3000;
 
-    private static int matchesDone;
     private static long nextStartAt;
     private static long tableMoveAt;
     private static Task? tablePath;
@@ -62,7 +61,7 @@ internal static unsafe class MahjongSession
     private static bool TableFlowActive { get; set; }
     private static bool finishWhenOut;
 
-    public static int RemainingMatches => Math.Max(0, Math.Max(1, Cfg.MatchCount) - matchesDone);
+    public static int RemainingMatches => Math.Max(0, Math.Max(1, Cfg.MatchCount) - Cfg.MatchesDone);
 
     private static MahjongSettings Cfg => C.Mahjong;
 
@@ -77,7 +76,7 @@ internal static unsafe class MahjongSession
         if (on)
         {
             DisableConflictingModules();
-            matchesDone = 0;
+            Cfg.MatchesDone = 0;
             nextStartAt = 0;
             StopTablePath();
             tableMoveAt = 0;
@@ -140,7 +139,7 @@ internal static unsafe class MahjongSession
         {
             if (!TryGetAddonByName<AtkUnitBase>("EmjRankResult", out _))
             {
-                Svc.Chat.Print(Loc.Format(ChatStrings.MahjongFinishedXMatchesTurningItOff, matchesDone));
+                Svc.Chat.Print(Loc.Format(ChatStrings.MahjongFinishedXMatchesTurningItOff, Cfg.MatchesDone));
                 SetEnabled(false);
             }
 
@@ -179,7 +178,7 @@ internal static unsafe class MahjongSession
         });
         if (!Cfg.WinsOnly || won)
         {
-            matchesDone++;
+            Cfg.MatchesDone++;
         }
 
         C.Save();

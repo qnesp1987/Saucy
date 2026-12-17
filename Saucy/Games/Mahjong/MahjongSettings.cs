@@ -8,6 +8,9 @@ public class MahjongSettings
     public uint Source { get; set; } = MahjongSources.NoviceTable;
     public int MatchCount { get; set; } = 1;
     public bool WinsOnly { get; set; }
+
+    // Saved so a plugin reload mid-run keeps counting toward MatchCount.
+    public int MatchesDone { get; set; }
 }
 
 public static class MahjongSources

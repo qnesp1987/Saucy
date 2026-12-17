@@ -45,6 +45,7 @@ internal static unsafe class MahjongAutoPlay
     private static long resultPageLateAt;
     private static long leaveAllowedAt;
     private static bool saidWaiting;
+    private static bool sawPlay;
     private static int riichiSlot = NoRiichi;
     private static int chiChoice;
 
@@ -69,6 +70,7 @@ internal static unsafe class MahjongAutoPlay
                 riichiSlot = NoRiichi;
                 chiChoice = 0;
                 matchReported = false;
+                sawPlay = false;
                 Array.Clear(riichiMarks);
                 ForgetDuty(0);
                 Svc.DutyState.DutyCompleted += OnDutyCompleted;
@@ -111,6 +113,13 @@ internal static unsafe class MahjongAutoPlay
             return true;
         }
 
+        // Auto-play started on the results (a plugin reload there): the game marks the duty complete before this screen opens, so that signal already passed.
+        if (!sawPlay && leaveAllowedAt == long.MaxValue)
+        {
+            leaveAllowedAt = Environment.TickCount64 + LeaveDelayMs;
+            Decide("match result: auto-play started on the results, the duty was already complete");
+        }
+
         if (!saidWaiting)
         {
             saidWaiting = true;
@@ -140,6 +149,7 @@ internal static unsafe class MahjongAutoPlay
         var game = agent->Game;
         TrackRiichi(game);
         var state = MahjongGame.GetState(game);
+        sawPlay |= state != MatchResultState;
         if (state is RoundResultState or RonResultState or DrawResultState)
         {
             PressNext(game, state);
