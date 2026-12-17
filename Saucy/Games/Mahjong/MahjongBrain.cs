@@ -333,7 +333,8 @@ internal static class MahjongBrain
             risk *= tile >= 27 || tile % 9 is 0 or 8 ? 1.85 : 1.6;
         }
 
-        if (!threat.Riichi)
+        // Three calls counts as a strong threat (likely ready), so only a lighter caller gets the half-danger discount.
+        if (!threat.Riichi && threat.Calls < 3)
         {
             risk *= 0.5;
         }
@@ -578,6 +579,11 @@ internal static class MahjongBrain
         if (Risk(3, caller, new int[Kinds], false) != 28 || Risk(3, caller, new int[Kinds], true) < HighRisk)
         {
             failures.Add($"danger: against a caller a bare middle 4 should be 28 (got {Risk(3, caller, new int[Kinds], false)}) and reach HighRisk as dora (got {Risk(3, caller, new int[Kinds], true)})");
+        }
+
+        if (Risk(3, new Threat(false, [], [], 3), new int[Kinds], false) != Risk(3, new Threat(true, [], [], 0), new int[Kinds], false))
+        {
+            failures.Add("danger: three open calls should carry the same danger as riichi");
         }
 
         var countsBefore = OpenTanyaoCounts;
