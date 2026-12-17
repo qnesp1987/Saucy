@@ -375,6 +375,7 @@ internal static unsafe class MahjongAutoPlay
 
         var closed = view.Melds.Count == 0;
         var points = MahjongBrain.EstimatePoints(MahjongBrain.EstimateHan(counts, view.Melds, view.Valued, view.DoraCount, closed), view.Dealer);
+        // LowRisk stands in on purpose: a call discards nothing yet, and the discard after it is judged with its own danger in PlayOwnTurn.
         var foldWhy = MahjongBrain.FoldReason(current, MahjongBrain.Level(view.Threats), false, view.Turn, points, MahjongBrain.LowRisk, view.Standing);
         if (current >= 1 && foldWhy.Length > 0)
         {

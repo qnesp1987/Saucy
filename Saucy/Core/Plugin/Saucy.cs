@@ -132,6 +132,16 @@ public sealed partial class Saucy(IDalamudPluginInterface pluginInterface) : IAs
         {
             Svc.Log.Error("Chocobo breeding self-check failed");
         }
+
+        var mahjongCheck = Mahjong.MahjongBrain.SelfCheck();
+        if (mahjongCheck.StartsWith("Mahjong self-check failed", StringComparison.Ordinal))
+        {
+            Svc.Log.Error(mahjongCheck);
+        }
+        else
+        {
+            Svc.Log.Information(mahjongCheck);
+        }
 #endif
         P = this;
         foreach (var machine in GoldSaucerArcadeMachineHelper.All)

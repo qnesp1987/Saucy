@@ -569,6 +569,17 @@ internal static class MahjongBrain
             failures.Add("push/fold: against open calls, still fold a dangerous tile, or a hand two or more away from turn 10");
         }
 
+        if (FoldReason(1, ThreatLevel.Open, false, 10, 1000, LowRisk, default).Length != 0)
+        {
+            failures.Add("push/fold: against open calls, a hand one away still pushes on turn 10");
+        }
+
+        var caller = new Threat(false, [], [], 2);
+        if (Risk(3, caller, new int[Kinds], false) != 28 || Risk(3, caller, new int[Kinds], true) < HighRisk)
+        {
+            failures.Add($"danger: against a caller a bare middle 4 should be 28 (got {Risk(3, caller, new int[Kinds], false)}) and reach HighRisk as dora (got {Risk(3, caller, new int[Kinds], true)})");
+        }
+
         var countsBefore = OpenTanyaoCounts;
         OpenTanyaoCounts = false;
         if (CallKeepsYaku(Counts([7, 7, 11, 12, 13, 14, 15, 16, 20, 21, 30]), [new MeldInfo(3, true)], [])
