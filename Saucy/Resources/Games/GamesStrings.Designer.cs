@@ -591,6 +591,30 @@ namespace Saucy.Resources.Games {
             }
         }
 
+        internal static string GatesWhileWaiting {
+            get {
+                return ResourceManager.GetString("GatesWhileWaiting", resourceCulture);
+            }
+        }
+
+        internal static string GatesWhileWaitingHelp {
+            get {
+                return ResourceManager.GetString("GatesWhileWaitingHelp", resourceCulture);
+            }
+        }
+
+        internal static string DiscardLeftoverPermissions {
+            get {
+                return ResourceManager.GetString("DiscardLeftoverPermissions", resourceCulture);
+            }
+        }
+
+        internal static string DiscardLeftoverPermissionsHelp {
+            get {
+                return ResourceManager.GetString("DiscardLeftoverPermissionsHelp", resourceCulture);
+            }
+        }
+
         internal static string JoinOpenTournaments {
             get {
                 return ResourceManager.GetString("JoinOpenTournaments", resourceCulture);
@@ -822,12 +846,6 @@ namespace Saucy.Resources.Games {
         internal static string OnlyFirstPlaceCountsTowardTheNumberOfMatches {
             get {
                 return ResourceManager.GetString("OnlyFirstPlaceCountsTowardTheNumberOfMatches", resourceCulture);
-            }
-        }
-
-        internal static string OnlyWinsCountTowardTheNumberOfRaces {
-            get {
-                return ResourceManager.GetString("OnlyWinsCountTowardTheNumberOfRaces", resourceCulture);
             }
         }
 
@@ -1176,12 +1194,6 @@ namespace Saucy.Resources.Games {
         internal static string SaucyUsesTheEnabledItemsWhenTheyHelp {
             get {
                 return ResourceManager.GetString("SaucyUsesTheEnabledItemsWhenTheyHelp", resourceCulture);
-            }
-        }
-
-        internal static string SaucyWontTryToKeepAnyParticularLane {
-            get {
-                return ResourceManager.GetString("SaucyWontTryToKeepAnyParticularLane", resourceCulture);
             }
         }
 
@@ -1590,6 +1602,12 @@ namespace Saucy.Resources.Games {
         internal static string YourTurnAnswerTheTrainer {
             get {
                 return ResourceManager.GetString("YourTurnAnswerTheTrainer", resourceCulture);
+            }
+        }
+
+        internal static string SellingSpareTripleTriadCards {
+            get {
+                return ResourceManager.GetString("SellingSpareTripleTriadCards", resourceCulture);
             }
         }
     }

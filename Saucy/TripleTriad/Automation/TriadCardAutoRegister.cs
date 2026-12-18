@@ -15,7 +15,7 @@ internal static unsafe class TriadCardAutoRegister
     private const int IntervalMs = 1500;
     private const int MaxAttemptsPerItem = 3;
 
-    private static readonly InventoryType[] Containers =
+    internal static readonly InventoryType[] Containers =
     [
         InventoryType.Inventory1,
         InventoryType.Inventory2,
@@ -27,37 +27,42 @@ internal static unsafe class TriadCardAutoRegister
 
     public static void Tick()
     {
-        if ((!C.AutoRegisterTriadCards && !TriadCardTour.IsRunning) || !EzThrottler.Throttle(ThrottleKey, IntervalMs))
+        if ((!C.AutoRegisterTriadCards && !TriadCardTour.IsRunning) || (C.SellSpareTriadCards && !TriadCardTour.IsRunning) || !EzThrottler.Throttle(ThrottleKey, IntervalMs))
         {
             return;
         }
 
-        if (!CanUseItemsNow())
+        if (CanUseItemsNow())
         {
-            return;
+            TryRegisterNext();
         }
+    }
 
+    public static bool HasCardToRegister(bool all = false) => FindUnregisteredCardItem(all) != null;
+
+    internal static bool TryRegisterNext(bool all = false)
+    {
         try
         {
-            if (FindUnregisteredCardItem() is not { } card)
+            if (FindUnregisteredCardItem(all) is not { } card)
             {
-                return;
+                return false;
             }
 
             attempts[card.ItemId] = attempts.GetValueOrDefault(card.ItemId) + 1;
             var cardName = TriadCardDB.Get().FindById(card.CardId)?.Name ?? $"Card #{card.CardId}";
             Svc.Log.Info($"[Saucy] Registering Triple Triad card {cardName} (item {card.ItemId}).");
             AgentInventoryContext.Instance()->UseItem(card.ItemId);
+            return true;
         }
         catch (Exception ex)
         {
             Svc.Log.Warning(ex, "Triple Triad card auto-register failed");
+            return false;
         }
     }
 
-    public static bool HasCardToRegister() => FindUnregisteredCardItem() != null;
-
-    private static bool CanUseItemsNow()
+    internal static bool CanUseItemsNow()
     {
         if (TriadRunSession.ModuleEnabled ||
             TriadMapNavigation.IsNavigationActive ||
@@ -77,7 +82,7 @@ internal static unsafe class TriadCardAutoRegister
         return !MappingTheRealm.IsPathing() && !Vnavmesh.IsMoving();
     }
 
-    private static GameCardInfo? FindUnregisteredCardItem()
+    private static GameCardInfo? FindUnregisteredCardItem(bool all)
     {
         var inventory = InventoryManager.Instance();
         if (inventory == null)
@@ -110,7 +115,7 @@ internal static unsafe class TriadCardAutoRegister
 
                 var card = cardDb.FindByItemId(itemId);
                 if (card == null || TriadMemoryReads.TryIsCardOwned(card.CardId) ||
-                    (!C.AutoRegisterTriadCards && !TriadCardTour.HasWon(card.CardId)))
+                    (!all && !C.AutoRegisterTriadCards && !TriadCardTour.HasWon(card.CardId)))
                 {
                     continue;
                 }
